@@ -823,7 +823,6 @@ public class TouchSwipe : NativeWindow {
         hookProc = (code, wp, lp) => {                                   // mouse only: horizontal scroll messages
           if (code >= 0 && (int)wp == 0x020E) me.HWheel((short)((Marshal.ReadInt32(lp, 8) >> 16) & 0xFFFF), "hook");
           if (code >= 0 && (int)wp == 0x020A) me.VWheel((short)((Marshal.ReadInt32(lp, 8) >> 16) & 0xFFFF), Marshal.ReadInt32(lp, 0), Marshal.ReadInt32(lp, 4));   // scroll on the desktop: Clock <-> Now Playing
-          if (code >= 0 && (int)wp == 0x0201) me.LClick(Marshal.ReadInt32(lp, 0), Marshal.ReadInt32(lp, 4));                                                 // double-click on empty desktop: Launchpad
           return CallNextHookEx(hook, code, wp, lp);
         };
         hook = SetWindowsHookEx(14, hookProc, GetModuleHandle(null), 0);
@@ -902,6 +901,7 @@ public class TouchSwipe : NativeWindow {
         kbHook = SetWindowsHookEx(13, kbProc, GetModuleHandle(null), 0);
         Log("keyboard listener: " + (kbHook != IntPtr.Zero));
         Log("mouse-scroll listener: " + (hook != IntPtr.Zero));
+        Application.ThreadException += (s, e) => Log("listener error: " + e.Exception.Message);   // logged, never Windows' .NET error box
         Application.Run();
       } catch (Exception e) { Log("swipe thread error: " + e.Message); }
     });
@@ -1013,18 +1013,6 @@ public class TouchSwipe : NativeWindow {
     if (Math.Abs(vAcc) < 120 || (now - vFired).TotalMilliseconds < 650) return;
     vFired = now; bool np = vAcc < 0; vAcc = 0;                       // down (toward you): Now Playing; up: the clock
     if (PageAlive()) { Log("scroll " + (np ? "down -> Now Playing" : "up -> clock")); Send("{\"t\":\"page\",\"to\":\"" + (np ? "np" : "clock") + "\"}"); }
-  }
-  DateTime cAt = DateTime.MinValue; int cX, cY;
-  public void LClick(int x, int y) {
-    DateTime now = DateTime.Now; bool dbl = (now - cAt).TotalMilliseconds <= GetDoubleClickTime() && Math.Abs(x - cX) <= 6 && Math.Abs(y - cY) <= 6;
-    cAt = dbl ? DateTime.MinValue : now; cX = x; cY = y;
-    IntPtr h; if (!dbl || LpOpen || !DeskAt(x, y, out h)) return;
-    System.Threading.ThreadPool.QueueUserWorkItem(_ => {
-      System.Threading.Thread.Sleep(60);                               // the desktop has handled the click by now
-      bool onIcon = FgClass(h) == "SysListView32" && SendMsg(h, 0x1032, IntPtr.Zero, IntPtr.Zero) != IntPtr.Zero;   // LVM_GETSELECTEDCOUNT: an icon got picked
-      if (onIcon || LpOpen || !PageAlive()) return;
-      Log("double-click on the empty desktop -> Launchpad"); LpOpen = true; Send("{\"t\":\"toggle\"}");
-    });
   }
   public void HWheel(int delta, string src) {
     if (seen.Add(src)) Log("first horizontal scroll seen via " + src + " (delta " + delta + ")");

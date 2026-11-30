@@ -1,6 +1,6 @@
 // Shadow Wallpaper.exe - the app's front door (built with the .NET Framework compiler that ships with Windows; see build.ps1).
 //   Shadow Wallpaper.exe            sets the wallpaper up (first run) or re-applies it, and starts the helper
-//   Shadow Wallpaper.exe --helper   starts the helper at sign-in (or the full setup, if it never ran)
+//   Shadow Wallpaper.exe --helper   starts the helper and the updater at sign-in (or the full setup, if it never ran)
 // Everything runs hidden; this program just starts it and exits.
 using System;
 using System.Diagnostics;
@@ -12,9 +12,9 @@ using System.Reflection;
 [assembly: AssemblyDescription("Shadow Wallpaper")]
 [assembly: AssemblyCompany("jeetkapiljain5-max")]
 [assembly: AssemblyCopyright("MIT License")]
-[assembly: AssemblyVersion("1.0.3.0")]
-[assembly: AssemblyFileVersion("1.0.3.0")]
-[assembly: AssemblyInformationalVersion("1.0.3")]
+[assembly: AssemblyVersion("1.0.4.0")]
+[assembly: AssemblyFileVersion("1.0.4.0")]
+[assembly: AssemblyInformationalVersion("1.0.4")]
 
 static class ShadowLauncher {
   static int Main(string[] args) {
@@ -28,6 +28,10 @@ static class ShadowLauncher {
     try {
       var psi = new ProcessStartInfo(ps, a) { UseShellExecute = false, CreateNoWindow = true, WindowStyle = ProcessWindowStyle.Hidden, WorkingDirectory = app };
       Process.Start(psi);
+      // at sign-in, also the updater (checks GitHub for a newer release; see update.ps1)
+      string upd = Path.Combine(app, "update.ps1");
+      if (helperOnly && setUp && File.Exists(upd))
+        Process.Start(new ProcessStartInfo(ps, "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"" + upd + "\"") { UseShellExecute = false, CreateNoWindow = true, WindowStyle = ProcessWindowStyle.Hidden, WorkingDirectory = app });
       return 0;
     } catch (Exception) { return 1; }
   }

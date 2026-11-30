@@ -12,6 +12,11 @@ try {
     $created = $false; $mutex = New-Object System.Threading.Mutex($true, 'Local\ShadowLaunchpadOverlay', [ref]$created)
     if (-not $created) { exit 0 }                                         # one overlay at a time
     Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+    # an error inside a timer or event must never become Windows' "Microsoft .NET Framework - Unhandled exception" box
+    # (on a PC where something here fails, e.g. a firewall blocking it, that box came back over and over): log it instead
+    [System.Windows.Forms.Application]::SetUnhandledExceptionMode([System.Windows.Forms.UnhandledExceptionMode]::CatchException)
+    $script:lastErr = ''
+    [System.Windows.Forms.Application]::add_ThreadException({ param($s, $e) $m = $e.Exception.Message; if ($m -ne $script:lastErr) { $script:lastErr = $m; Log ('error: ' + $m) } })
     $wv = @("$env:ProgramFiles\Lively Wallpaper\Plugins\WebView2", "$env:LOCALAPPDATA\Programs\Lively Wallpaper\Plugins\WebView2") |
           Where-Object { Test-Path (Join-Path $_ 'Microsoft.Web.WebView2.Core.dll') } | Select-Object -First 1
     if (-not $wv) { Log 'no WebView2 library (Lively not installed?)'; exit 1 }

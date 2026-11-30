@@ -23,7 +23,7 @@
        filter:blur(var(--b,.12vh)) drop-shadow(0 .2vh .9vh rgba(0,0,0,.42));transition:transform .78s cubic-bezier(.19,.8,.22,1),opacity .6s ease,filter .6s ease,scale .7s cubic-bezier(.19,.8,.22,1)}
   #lyr .l.cur{opacity:1;scale:1;--b:0px}
   #lyr .l.past{opacity:.22}
-  #lyr .w{display:inline;transition:none}
+  #lyr .w{display:inline;transition:none;padding:.4em 0}             /* the padding lets the sung-line fill reach marks above / below the letters */
   #lyr .l.cur .w{color:transparent;-webkit-background-clip:text;background-clip:text;
        background-image:linear-gradient(90deg,#fff calc(var(--f,0) * 135% - 35%),rgba(255,255,255,.4) calc(var(--f,0) * 135%))}
   #lyr .dots{display:flex;gap:1.2vh;height:4.85vh;align-items:center;opacity:0}
@@ -78,6 +78,7 @@
   #np.on .npa{opacity:1;translate:0 0;transition:opacity .6s ease .55s,translate .8s cubic-bezier(.17,.94,.28,1) .55s}
   `;
   document.head.appendChild(css);
+  const TALL = /[\u0900-\u0DFF\u0E00-\u0EFF\u0F00-\u0FFF\u1000-\u109F\u0600-\u06FF\u0590-\u05FF]/;   // Indic, Thai, Lao, Tibetan, Myanmar, Arabic, Hebrew
   const lyrBox = document.createElement('div'); lyrBox.id = 'lyr'; document.body.appendChild(lyrBox);
   const np = document.createElement('div'); np.id = 'np';
   np.innerHTML = '<div class="art"><img alt=""><img alt=""></div><div class="npt"></div><div class="npa"></div>'; document.body.appendChild(np);
@@ -205,6 +206,8 @@
     for (const ln of lines) {
       if (!ln.text) { els.push(null); continue; }
       const d = document.createElement('div'); d.className = 'l';
+      // Hindi and other scripts with marks above and below the letters: more room between lines, and no tight letter-spacing
+      if (TALL.test(ln.text)) { d.style.lineHeight = '1.5'; d.style.letterSpacing = '0'; }
       const words = ln.text.split(/(\s+)/); let total = 0; ln.words = [];
       for (const w of words) { if (!w) continue; const sp = document.createElement('span'); sp.className = 'w'; sp.textContent = w; d.appendChild(sp); if (/\S/.test(w)) { ln.words.push({ sp, a: total, b: total + w.length }); } total += w.length; }
       ln.chars = Math.max(1, total);

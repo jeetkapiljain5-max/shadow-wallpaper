@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<package xmlns="http://schemas.microsoft.com/packaging/2015/06/nuspec.xsd">
+  <metadata>
+    <id>shadow-wallpaper</id>
+    <version>1.0.4</version>
+    <title>Shadow Wallpaper</title>
+    <authors>jeetkapiljain5-max</authors>
+    <owners>jeetkapiljain5-max</owners>
+    <projectUrl>https://github.com/jeetkapiljain5-max/shadow-wallpaper</projectUrl>
+    <projectSourceUrl>https://github.com/jeetkapiljain5-max/shadow-wallpaper</projectSourceUrl>
+    <packageSourceUrl>https://github.com/jeetkapiljain5-max/shadow-wallpaper/tree/main/choco</packageSourceUrl>
+    <docsUrl>https://github.com/jeetkapiljain5-max/shadow-wallpaper#readme</docsUrl>
+    <bugTrackerUrl>https://github.com/jeetkapiljain5-max/shadow-wallpaper/issues</bugTrackerUrl>
+    <iconUrl>https://raw.githubusercontent.com/jeetkapiljain5-max/shadow-wallpaper/main/docs/icon.png</iconUrl>
+    <licenseUrl>https://github.com/jeetkapiljain5-max/shadow-wallpaper/blob/main/LICENSE</licenseUrl>
+    <requireLicenseAcceptance>false</requireLicenseAcceptance>
+    <tags>wallpaper live-wallpaper lively launchpad lyrics music desktop customization</tags>
+    <summary>A live wallpaper for Windows with a liquid-glass clock, a Mac-style Launchpad and live lyrics.</summary>
+    <description>Shadow is a live wallpaper for Windows 10/11: monochrome stripes that move with your mouse and bounce to your music, a liquid-glass clock, a Mac-style Launchpad with a smart search bar, and Apple Music-style live lyrics and music videos for YouTube Music, Spotify and YouTube.
+
+It runs on Lively Wallpaper, which the installer sets up for you if it's missing (with the .NET and Visual C++ runtimes Lively needs). Apple's SF Pro font is downloaded from Apple onto your PC after install. Shadow keeps itself up to date.</description>
+    <releaseNotes>https://github.com/jeetkapiljain5-max/shadow-wallpaper/releases</releaseNotes>
+  </metadata>
+  <files>
+    <file src="tools\**" target="tools" />
+  </files>
+</package>

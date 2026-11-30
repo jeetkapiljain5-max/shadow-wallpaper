@@ -1,0 +1,36 @@
+{
+    "version": "1.0.4",
+    "description": "A live wallpaper for Windows: monochrome stripes that move with your mouse and music, a liquid-glass clock, a Mac-style Launchpad and live lyrics. Runs on Lively Wallpaper.",
+    "homepage": "https://github.com/jeetkapiljain5-max/shadow-wallpaper",
+    "license": "MIT",
+    "notes": "Shadow installs for your user and sets itself up (Lively Wallpaper and Apple's SF Pro font come with it). It also keeps itself up to date.",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/jeetkapiljain5-max/shadow-wallpaper/releases/download/v1.0.4/Shadow-Wallpaper-Setup-1.0.4.exe#/setup.exe",
+            "hash": "632191b068a03877eb2cb78783f393bcffba301d862c612a035533a25c9d7189"
+        }
+    },
+    "installer": {
+        "script": [
+            "$p = Start-Process \"$dir\\setup.exe\" -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -PassThru",
+            "$p.WaitForExit()",
+            "if ($p.ExitCode) { throw \"Shadow Wallpaper's installer failed ($($p.ExitCode))\" }"
+        ]
+    },
+    "uninstaller": {
+        "script": [
+            "$u = \"$env:LOCALAPPDATA\\Programs\\Shadow Wallpaper\\unins000.exe\"",
+            "if (Test-Path $u) { (Start-Process $u -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -PassThru).WaitForExit() }"
+        ]
+    },
+    "checkver": {
+        "github": "https://github.com/jeetkapiljain5-max/shadow-wallpaper"
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/jeetkapiljain5-max/shadow-wallpaper/releases/download/v$version/Shadow-Wallpaper-Setup-$version.exe#/setup.exe"
+            }
+        }
+    }
+}

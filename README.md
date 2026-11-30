@@ -15,15 +15,33 @@ Runs on [Lively Wallpaper](https://www.rocksdanister.com/lively/) (installed for
 
 ## Install
 
+Download `Shadow-Wallpaper-Setup-<version>.exe` from [Releases](../../releases/latest) and run it. Click **Install**,
+and it does the rest, with a progress bar for each step:
+
+1. **Lively Wallpaper**, the engine Shadow runs on, if you don't have it (with the .NET and Visual C++ runtimes it needs).
+   Windows asks for permission **once** for this; it's the only step that needs it.
+2. **Apple's SF Pro font**, downloaded from Apple onto your PC (about 220 MB).
+3. The wallpaper itself, Launchpad and Now Playing.
+
+It takes a few minutes, mostly downloading. Shadow itself installs for your user only (no admin).
+
+Or with a package manager:
+
 ```powershell
 winget install jeetkapiljain5-max.ShadowWallpaper
 ```
 
-Then open **Shadow Wallpaper** from Start once: it sets everything up (and installs Lively Wallpaper if you don't have it).
-A quiet install like winget's only puts the files in place; it also sets itself up the next time you sign in.
+```powershell
+scoop bucket add shadow https://github.com/jeetkapiljain5-max/shadow-wallpaper
+scoop install shadow/shadow-wallpaper
+```
 
-Or download `Shadow-Wallpaper-Setup-<version>.exe` from [Releases](../../releases) and run it - it offers to set up straight away.
-It installs for your user only (no admin).
+A quiet install like these sets everything up too, without windows; the font then arrives in the background.
+If the wallpaper ever needs re-applying, open **Shadow Wallpaper** from Start.
+
+**Updates are automatic.** At sign-in, and every 12 hours, Shadow checks this page for a newer release. When there is
+one, it downloads it, checks it against the fingerprint GitHub publishes for it, and installs it quietly.
+To turn that off, create an empty file named `no-auto-update.txt` in `%LOCALAPPDATA%\Programs\Shadow Wallpaper`.
 
 > **Tip:** for the cleanest look, pair it with [TranslucentTB](https://github.com/TranslucentTB/TranslucentTB), which makes the taskbar see-through:
 > `winget install CharlesMilette.TranslucentTB`
@@ -35,14 +53,12 @@ Gestures work on the desktop itself: with no window in the way, or after clickin
 
 | | Trackpad | Mouse | Keyboard |
 |---|---|---|---|
-| **Open Launchpad** | Two-finger swipe left | Double-click an empty part of the desktop, or tilt the scroll wheel sideways | Windows key (opens it over your apps), or F4 on the desktop |
+| **Open Launchpad** | Two-finger swipe left | Tilt the scroll wheel sideways | Windows key (opens it over your apps), or F4 on the desktop |
 | **Close Launchpad** | Two-finger swipe right | Click outside the apps | Esc |
 | **Launchpad pages** | Two-finger swipe left / right | Tilt the scroll wheel, or click the dots | ← → |
 | **Clock → Now Playing** | Two-finger swipe right | Scroll down over the desktop | Alt + ↓ |
 | **Now Playing → clock** | Two-finger swipe right | Scroll up over the desktop | Alt + ↑ |
 | **Play / pause, next, previous** | | The buttons under the cover, or click the cover to play / pause | Your keyboard's media keys |
-
-Double-clicking a desktop icon still just opens it; only a double-click on empty space opens Launchpad.
 
 ## What it does
 
@@ -92,9 +108,19 @@ Apple onto your PC (about 220 MB, in the background). Until then, similar Window
 
 Everything runs on your PC. The helper listens only on `localhost`, protected by a random key made at install.
 Network use: lyrics (LRCLIB), currency rates, weather, dictionary/Wikipedia/translation look-ups you type,
-YouTube Music search and lyrics, YouTube (video player, preview frames), Apple (font download), and Google only if you sign in.
+YouTube Music search and lyrics, YouTube (video player, preview frames), Apple (font download), GitHub (update checks),
+and Google only if you sign in. The installer also downloads Lively Wallpaper (GitHub), 7-Zip (7-zip.org) and, if missing, WebView2 (Microsoft).
 To know which video is playing, the helper reads the page address of YouTube Music, or of a browser tab playing YouTube,
 through Windows' accessibility interface. That stays on your PC.
+
+## If Windows or a firewall asks
+
+- **"Windows protected your PC"** when you run the installer: click **More info**, then **Run anyway**
+  (the installer isn't code-signed yet).
+- **A firewall asks about Windows PowerShell**: allow it. Shadow's helper runs in PowerShell. It fetches lyrics, covers,
+  music videos and the font from the internet, and listens only on your own PC (`localhost`).
+- **Windows asks for permission to install Lively Wallpaper**: click **Yes**. It's the only step that needs it, and it
+  also installs the .NET Desktop Runtime and Visual C++ that Lively needs (otherwise each would ask on its own).
 
 ## Uninstall
 

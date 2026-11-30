@@ -40,6 +40,10 @@ public static class Ov {
   [DllImport("user32.dll")] static extern bool AttachThreadInput(uint a, uint b, bool attach);
   [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
   [DllImport("user32.dll")] static extern bool BringWindowToTop(IntPtr h);
+  [DllImport("user32.dll")] static extern bool AllowSetForegroundWindow(int pid);
+  // Windows only lets the window in front pass "the front" on: while Launchpad is that window, it lets whatever opens next
+  // (the app, the browser tab, a folder) come forward at once, instead of opening behind and flashing in the taskbar
+  public static void LetNextComeForward() { AllowSetForegroundWindow(-1); }
   [DllImport("user32.dll")] static extern int SetWindowRgn(IntPtr h, IntPtr rgn, bool redraw);
   [DllImport("gdi32.dll")] static extern IntPtr CreateRectRgn(int a, int b, int c, int d);
   [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int w, int hh, uint f);
@@ -234,7 +238,7 @@ public static class LiveBg {
             if ($msg -like 'place:*') { if ($script:open) { $v = $msg.Substring(6).Split(','); Place-Overlay ([int]$v[0]) ([int]$v[1]) ([int]$v[2]) ([int]$v[3]) }; return }
             if ($msg -eq 'frost:1') { if ($script:open) { Frost $true }; return }
             if ($msg -eq 'genieout') { $script:vis = $false; $script:animId++; $script:anim = $null; Frost $false; return }
-            if ($msg -eq 'launch') { $script:launched = $true }
+            if ($msg -eq 'launch') { $script:launched = $true; [Ov]::LetNextComeForward() }
             elseif ($msg -eq 'shown') { if ($script:t0) { Log ("shown after {0} ms" -f $script:t0.ElapsedMilliseconds) } }
             if ($msg -eq 'shown') { if ($script:open -and -not $script:vis) { $script:vis = $true; Later { Frost $true; Animate 0.1 1.0 400 $zoomIn $null } } }   # Launchpad is zooming in: the frosted panel zooms with it
             elseif ($msg -eq 'closing') { if ($script:vis) { $script:vis = $false; Later { Animate $script:scale 0.1 260 $zoomOut { Frost $false; Place-Tiny } } } }   # ...and back down with it

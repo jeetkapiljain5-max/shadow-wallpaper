@@ -11,8 +11,16 @@
   const L = window.LAUNCH; if (!L) return;
   const base = L.url.replace('/open/', ''), COLS = 7, ROWS = 5, PER = COLS * ROWS;
   const q2s = o => new URLSearchParams({ ...o, t: L.token }).toString();
-  const call = (path, o = {}) => (path === 'launch' || path === 'web') && window.__lpFast ? window.__lpFast(path, o)
+  const send = (path, o) => (path === 'launch' || path === 'web') && window.__lpFast ? window.__lpFast(path, o)
     : fetch(`${base}/${path}?${q2s(o)}`, { cache: 'no-store', mode: 'no-cors' }).catch(() => {});
+  // over your apps (the Windows key), anything that opens something tells the window first: it then lets the app / tab come
+  // to the front at once and doesn't hand the keyboard back to the app you were in (that used to bury a new browser tab)
+  const OPENS = /^(launch|web|site|openf|folder|reveal|settings|mss|storeopen|appverb|gsignin|ytplay)$/;
+  const call = (path, o = {}) => {
+    if (!window.OVERLAY || !OPENS.test(path) || !window.chrome?.webview) return send(path, o);
+    window.chrome.webview.postMessage('launch');
+    return new Promise(r => setTimeout(r, 25)).then(() => send(path, o));
+  };
   const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (_) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} } };
   const LOC = navigator.language || 'en-IN';

@@ -122,6 +122,28 @@ through Windows' accessibility interface. That stays on your PC.
 - **Windows asks for permission to install Lively Wallpaper**: click **Yes**. It's the only step that needs it, and it
   also installs the .NET Desktop Runtime and Visual C++ that Lively needs (otherwise each would ask on its own).
 
+## Build from source
+
+Shadow is open source under the [MIT licence](LICENSE) ([third-party notices](THIRD-PARTY-NOTICES.md)).
+Contributions are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+| Folder | What it is |
+|---|---|
+| `wallpaper/` | The wallpaper itself: a Lively web wallpaper (HTML, JavaScript, WebGL). No build step. |
+| `helper/` | The background helper (PowerShell 5.1 with inline C#): Launchpad's apps and search, the Windows key, gestures, music and lyrics, on `localhost` only. |
+| `installer/` | `setup.ps1` (sets Shadow up), `update.ps1` (auto-updates), `launcher.cs` (`Shadow Wallpaper.exe`) and the Inno Setup script. |
+| `bucket/`, `choco/`, `winget/` | Package manager manifests (Scoop, Chocolatey, winget). |
+
+To build the installer you need [Inno Setup](https://jrsoftware.org/isinfo.php) 6.5 or newer (the C# compiler comes with Windows):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File installer\build.ps1
+```
+
+It writes `dist\Shadow-Wallpaper-Setup-<version>.exe`. To try changes to the wallpaper without building, copy
+`wallpaper\` into Lively's library (`%LOCALAPPDATA%\Lively Wallpaper\Library\wallpapers\ShadowWallpaper`) and run
+`Lively.exe setwp --file <that folder>`; helper changes need the helper restarted (open **Shadow Wallpaper** from Start).
+
 ## Uninstall
 
 Windows Settings → Apps → Shadow Wallpaper → Uninstall (or `winget uninstall jeetkapiljain5-max.ShadowWallpaper`).

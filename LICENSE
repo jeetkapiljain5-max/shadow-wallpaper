@@ -19,8 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
-Third-party notices:
-- The liquid-glass shader is adapted from Liquid Glass Studio (MIT), see wallpaper/vendor/liquid-glass-studio-LICENSE.txt
-- Apple's SF Pro font is NOT included. On install it is downloaded from Apple (https://developer.apple.com/fonts/)
-  onto the user's own PC, under Apple's licence terms.

@@ -4,7 +4,7 @@
 ;   Lively Wallpaper (downloaded and installed if it's missing - with the .NET and Visual C++ runtimes it needs, under one
 ;   Windows permission prompt), WebView2 if missing, Apple's SF Pro font, then the wallpaper and the helper.
 ; A silent install does the same without windows, except the 220 MB font, which then comes in the background.
-#define AppVer "1.0.5"
+#define AppVer "1.0.6"
 #ifndef Publisher
   #define Publisher "Shadow Wallpaper"
 #endif

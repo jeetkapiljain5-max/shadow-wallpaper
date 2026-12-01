@@ -79,7 +79,7 @@ Gestures work on the desktop itself: with no window in the way, or after clickin
 **The Windows key** — opens Launchpad right over whatever you're doing (Win + any other key still works as normal)
 - It pours up out of the bottom of the screen like the macOS genie, on its own live frosted glass; click outside it to close.
 - Hover its bottom-right corner for power: sleep, lock, restart, shut down.
-- Want Start back? Hover the bottom-right corner of the desktop Launchpad and click the Windows logo
+- Want Start back? Open Launchpad on the desktop (F4) and click the faint Windows logo in its bottom-right corner
   (blue = Windows' own Start, soft black = Launchpad). Ctrl + Esc always opens Start.
 
 **Now Playing** — pick a song in the search, or just play one in YouTube Music, Spotify, or YouTube in your browser

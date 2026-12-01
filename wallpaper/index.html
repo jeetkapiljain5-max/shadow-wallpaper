@@ -64,12 +64,12 @@
   body.liquidDock .app .wall,body.liquidDock .app .edge,body.liquidDock .app .glassy,body.liquidDock .app .sh{visibility:hidden}
   body.liquidDock .app .face{visibility:hidden}
 
-  /* the Windows button: hidden in Launchpad's bottom-right corner, it shows while the pointer is there.
+  /* the Windows button: faint in Launchpad's bottom-right corner, full strength while the pointer is there.
      Windows blue = the Windows key is Windows' own; click it and it turns soft black = the Windows key opens Launchpad */
   #lpWinZone{position:absolute;right:var(--tbR,0px);bottom:var(--tbB,0px);width:17vh;height:15vh;z-index:6;transition:bottom .3s ease,right .3s ease}   /* above the taskbar when it is always shown */
   body > #lpWinZone,html.overlay #lpWinZone{display:none}
   #lpWin{position:absolute;right:4vh;bottom:3.6vh;width:4.4vh;height:4.4vh;border:0;padding:0;margin:0;background:none;outline:none;cursor:pointer;
-       opacity:0;transform:scale(.8) translateY(.6vh);transition:opacity .3s ease,transform .45s cubic-bezier(.2,.9,.25,1)}
+       opacity:.35;transform:scale(.9);transition:opacity .3s ease,transform .45s cubic-bezier(.2,.9,.25,1)}
   #lpWinZone:hover #lpWin,#lpWin:focus-visible{opacity:1;transform:none}
   #lpWinZone:hover #lpWin:hover{transform:scale(1.07)}
   #lpWinZone:hover #lpWin:active{transform:scale(.93);transition-duration:.12s}

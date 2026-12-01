@@ -66,7 +66,7 @@
   html.overlay #lp:not(.fopen) #lpIn{transform:none}
   /* power (over your apps only): hidden in the bottom-right corner of the app grid, shows while the pointer is there */
   #lpIn{position:relative}
-  #lpPwrZone{position:absolute;right:calc((100% - min(92vw,126vh)) / 2);top:89vh;width:13vh;height:7vh;z-index:8}
+  #lpPwrZone{position:absolute;right:max(calc((100% - min(92vw,126vh)) / 2), calc(17vh + var(--tbR,0px)));top:89vh;width:13vh;height:7vh;z-index:8}
   #lpPwr{position:absolute;right:1.4vh;bottom:1.4vh;width:3.6vh;height:3.6vh;border:0;padding:0;background:none;outline:none;cursor:pointer;
       opacity:0;transform:scale(.8) translateY(.5vh);transition:opacity .3s ease,transform .45s ${EASE}}
   #lpPwr svg{width:100%;height:100%;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;filter:drop-shadow(0 .2vh .6vh rgba(0,0,0,.4))}

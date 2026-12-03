@@ -326,7 +326,7 @@
   #lpDots i.on{background:rgba(255,255,255,.96)}
   #lpDots i:hover{transform:scale(1.25)}
   #lp.q #lpDots{visibility:hidden}
-  #lpEmpty{position:absolute;inset:0;display:none;place-items:center;font-size:1.8vh;color:rgba(255,255,255,.7)}
+  #lpEmpty{position:absolute;inset:0;display:none;place-items:center;font-size:1.8vh;color:rgba(255,255,255,.7);white-space:pre-line;text-align:center;line-height:1.6;padding:0 10vw}
   /* edit mode: wiggle, delete badge, drag, folders */
   #lp.wiggle .lpi .ic{animation:lpJig var(--jd,.26s) cubic-bezier(.45,.05,.55,.95) var(--jo,0s) infinite alternate;transform-origin:50% 55%}
   @keyframes lpJig{0%{transform:rotate(calc(-1.9deg * var(--ja,1))) translate3d(0,.05vh,0)}100%{transform:rotate(calc(1.9deg * var(--ja,1))) translate3d(0,-.05vh,0)}}
@@ -645,6 +645,8 @@
     const key = q + '|' + limit + '|' + apps.length + '|' + layoutVer; if (builtFor === key) return; builtFor = key;
     const list = limit === -1 ? [] : q ? matchApps(q).slice(0, limit || 999).map(a => ({ t: 'a', a })) : entries(); shown = list;
     render(list);
+    // no apps at all and nothing typed: the helper never answered (not running, or an antivirus stopped it)
+    empty.textContent = !q && !apps.length ? 'Launchpad can\u2019t reach its helper.\nOpen Shadow Wallpaper from the Start menu. If your antivirus blocked it, allow the Shadow Wallpaper folder.' : 'No Results';
     empty.style.display = list.length || ansList.length ? 'none' : 'grid';
   }
   function render(list, keepPages) {

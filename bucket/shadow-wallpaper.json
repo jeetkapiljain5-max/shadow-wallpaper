@@ -1,13 +1,13 @@
 {
-    "version": "1.0.6",
+    "version": "1.0.7",
     "description": "A live wallpaper for Windows: monochrome stripes that move with your mouse and music, a liquid-glass clock, a Mac-style Launchpad and live lyrics. Runs on Lively Wallpaper.",
     "homepage": "https://github.com/jeetkapiljain5-max/shadow-wallpaper",
     "license": "MIT",
     "notes": "Shadow installs for your user and sets itself up (Lively Wallpaper and Apple's SF Pro font come with it). It also keeps itself up to date.",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/jeetkapiljain5-max/shadow-wallpaper/releases/download/v1.0.6/Shadow-Wallpaper-Setup-1.0.6.exe#/setup.exe",
-            "hash": "c0d3dd11ff83937a289335a8dcafb84b7eeabf46c67450c63df36b1347b77ef6"
+            "url": "https://github.com/jeetkapiljain5-max/shadow-wallpaper/releases/download/v1.0.7/Shadow-Wallpaper-Setup-1.0.7.exe#/setup.exe",
+            "hash": "e869cd60a6e039415c076e6f4e43051d2dae5e40302283508770aa7799df038c"
         }
     },
     "installer": {

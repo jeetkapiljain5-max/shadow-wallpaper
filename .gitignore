@@ -21,3 +21,4 @@ wallpaper/fonts/
 # build output
 installer/bin/
 dist/
+*.nupkg

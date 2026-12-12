@@ -581,6 +581,7 @@ public class TouchSwipe : NativeWindow {
   }
   public static void StartEvents(int port, string token) {
     StartRepeater();
+    System.Threading.ThreadPool.SetMinThreads(48, 48);                            // slow look-ups never leave the Windows key or a swipe waiting for a thread
     var t = new System.Threading.Thread(() => {
       var l = new System.Net.HttpListener(); l.Prefixes.Add("http://localhost:" + port + "/");
       try { l.Start(); } catch (Exception e) { Log("event channel failed: " + e.Message); return; }
@@ -591,6 +592,19 @@ public class TouchSwipe : NativeWindow {
       }
     });
     t.IsBackground = true; t.Start();
+  }
+  // opening apps and web searches only, each on its own thread: never in line behind file searches, pictures or YouTube look-ups
+  public static void StartGo(int port, string token) {
+    var t = new System.Threading.Thread(() => {
+      var l = new System.Net.HttpListener(); l.Prefixes.Add("http://localhost:" + port + "/");
+      try { l.Start(); } catch (Exception e) { Log("open channel failed: " + e.Message); return; }
+      while (l.IsListening) {
+        System.Net.HttpListenerContext ctx; try { ctx = l.GetContext(); } catch { continue; }
+        var w = new System.Threading.Thread(() => { try { ServeWait(ctx, token); } catch { try { ctx.Response.Abort(); } catch { } } });
+        w.IsBackground = true; w.SetApartmentState(System.Threading.ApartmentState.STA); w.Start();
+      }
+    });
+    t.IsBackground = true; t.Priority = System.Threading.ThreadPriority.AboveNormal; t.Start();
   }
   // YouTube Music's own public search (the same request music.youtube.com makes): songs, videos, albums, playlists, artists
   const string UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
@@ -1116,6 +1130,7 @@ public static class Finder {
         res.StatusCode = 204; res.Close(); Open(u + Uri.EscapeDataString(t.Length > 400 ? t.Substring(0, 400) : t)); return true;
       }
       else return false;
+      if (json == null) { res.StatusCode = 409; res.Close(); return true; }   // a search you've typed past
     } catch (Exception e) { json = "{\"error\":" + J(e.Message) + "}"; }
     var b = Encoding.UTF8.GetBytes(json); res.ContentType = "application/json"; res.StatusCode = 200; res.ContentLength64 = b.Length;
     res.OutputStream.Write(b, 0, b.Length); res.Close(); return true;
@@ -1282,10 +1297,15 @@ public static class Finder {
   static readonly Dictionary<string, KeyValuePair<DateTime, string>> filesCache = new Dictionary<string, KeyValuePair<DateTime, string>>();
   // ph = "n": the quick pass - names, through the index (words that start with what you typed); ph = "c": the slower pass - names that
   // merely contain it, and documents whose text mentions it; no ph: both
+  static readonly System.Threading.SemaphoreSlim filesQuick = new System.Threading.SemaphoreSlim(1), filesSlow = new System.Threading.SemaphoreSlim(1);
+  static volatile string filesLatest = "";
   public static string Files(string q, string kind, int n, string ph) {
     string ck = q.Trim().ToLowerInvariant() + "|" + kind + "|" + n + "|" + ph; KeyValuePair<DateTime, string> hit;
     lock (filesCache) { if (filesCache.TryGetValue(ck, out hit) && (DateTime.UtcNow - hit.Key).TotalSeconds < 30) return hit.Value; }
-    string json = FilesNow(q, kind, n, ph);
+    // one search of each kind at a time, and only the newest: what you've typed past is skipped (they used to pile up, each slowing the rest)
+    string mine = q.Trim().ToLowerInvariant(), json; var gate = ph == "c" ? filesSlow : filesQuick; filesLatest = mine;
+    gate.Wait();
+    try { if (filesLatest != mine) return null; json = FilesNow(q, kind, n, ph); } finally { gate.Release(); }
     lock (filesCache) { if (filesCache.Count > 300) filesCache.Clear(); filesCache[ck] = new KeyValuePair<DateTime, string>(DateTime.UtcNow, json); }
     return json;
   }
@@ -1475,6 +1495,7 @@ public static class Finder {
 [Finder]::Warm()       # the first look at Recent resolves ~150 shortcuts: do it now, not on the first search
 [TouchSwipe]::Extra = [Delegate]::CreateDelegate([Func[Net.HttpListenerRequest, Net.HttpListenerResponse, bool]], [Finder].GetMethod('Serve'))
 [TouchSwipe]::StartEvents($port + 1, $token)          # 47614: the instant key / swipe channel
+[TouchSwipe]::StartGo($port + 3, $token)              # 47616: opening apps and web searches (47615 is Google's sign-in)
 
 $iconDir = Join-Path $PSScriptRoot 'icons'; New-Item -ItemType Directory -Force $iconDir | Out-Null
 $skip = '(?i)uninstall|read ?me|release notes|documentation|module docs|manuals?\b|help\b|website|faq|licen[cs]e|visit java|check for updates|telemetry|recovery drive|odbc|iscsi|component services|computer management|event viewer|local security|performance monitor|print management|resource monitor|services$|system configuration|system information|windows memory diagnostic|windows fax|steps recorder|disk cleanup|defragment|windows powershell \(x86\)|windows powershell ise|registry editor'

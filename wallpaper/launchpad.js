@@ -1000,7 +1000,7 @@
     const poured = window.OVERLAY && genie && !genie.busy && genie.close(() => { if (!open) window.chrome?.webview?.postMessage('hide'); });   // over your apps: pours down into the bottom
     if (dlg) closeDlg(false); closeMenu(); closeFolder(); exitWiggle();
     $('lpPwrZone').classList.remove('menu'); setTimeout(() => { if (!open) frost?.reset(); }, 600);   // next time: a fresh picture of what's behind
-    open = window.lpOpen = false; window.lpCovering = false; fastState(0); clearTimeout(liveBgT); window.__snapCb = null;
+    open = window.lpOpen = false; window.lpCovering = false; wanted.clear(); dropLooks(); fastState(0); clearTimeout(liveBgT); window.__snapCb = null;
     lp.classList.add('closing'); lp.classList.remove('open', 'typing', 'wide'); lp.setAttribute('aria-hidden', 'true'); search.blur(); glass?.animate(320);
     setTimeout(() => { if (!open) lp.classList.remove('closing'); }, 300);
     if (window.OVERLAY && !poured) { window.chrome?.webview?.postMessage('closing'); setTimeout(() => { if (!open) window.chrome?.webview?.postMessage('hide'); }, 280); }   // blur off now, window away once the zoom-out ends
@@ -1226,10 +1226,12 @@
   const IN_LIVELY = !!(window.chrome && window.chrome.webview) || /Lively/i.test(navigator.userAgent) || new URLSearchParams(location.search).has('helper');
   function fastState(o) { if (!IN_LIVELY || window.OVERLAY) return; fetch(`${evBase}/lpstate?${q2s({ open: o })}`, { cache: 'no-store', mode: 'no-cors' }).catch(() => call('lpstate', { open: o })); }
   const evBase = base.replace(/:(\d+)$/, (m, p) => ':' + (+p + 1));      // the helper's instant key / swipe channel
-  // apps and web searches open from that channel at once (it never waits behind slower look-ups); the old way if it can't
+  const goBase = base.replace(/:(\d+)$/, (m, p) => ':' + (+p + 3));      // only for opening things: a browser allows 6 requests at a time to one
+  // address, so on a shared one the app you clicked would wait for the search's files, pictures and Store look-ups to finish
+  // apps and web searches open from that channel at once; the old way if it can't
   window.__lpFast = (path, o) => {
     const slow = () => fetch(`${base}/${path}?${q2s(o)}`, { cache: 'no-store', mode: 'no-cors' }).catch(() => {});
-    return fetch(`${evBase}/${path === 'launch' ? 'go' : 'goweb'}?${q2s(o)}`, { cache: 'no-store' })
+    return fetch(`${goBase}/${path === 'launch' ? 'go' : 'goweb'}?${q2s(o)}`, { cache: 'no-store' })
       .then(r => { if (!r.ok) return slow(); if (path === 'launch') fetch(`${base}/launch?${q2s({ ...o, count: 1 })}`, { cache: 'no-store', mode: 'no-cors' }).catch(() => {}); })
       .catch(slow);
   };
@@ -1975,11 +1977,15 @@
     const e = { state: 'load', at: Date.now() }; net.set(key, e);
     setTimeout(() => {
       if (!wanted.has(key)) { net.delete(key); return; }
-      fn().then(d => { e.state = d ? 'ok' : 'none'; e.data = d; e.at = Date.now(); }).catch(() => { e.state = 'none'; }).finally(() => { if (open && search.value) onQuery(); });
+      lookNow = e; let p; try { p = fn(); } finally { lookNow = null; }
+      p.then(d => { e.state = d ? 'ok' : 'none'; e.data = d; e.at = Date.now(); }).catch(() => { e.state = 'none'; }).finally(() => { if (!e.dropped && open && search.value) onQuery(); });
     }, /^(files:|av:|recent)/.test(key) ? 60 : 220);
     return e;
   }
-  const getJ = async u => { const r = await fetch(u, { cache: 'no-store' }); if (!r.ok) return null; return r.json(); };
+  const getJ = async (u, signal) => { const r = await fetch(u, { cache: 'no-store', signal }); if (!r.ok) return null; return r.json(); };
+  // the helper's look-ups for something you've since typed past (or Launchpad closed on) are dropped, so they don't hold up the next ones
+  let lookNow = null;
+  function dropLooks() { for (const [k, e] of net) if (e.ac && e.state === 'load' && !wanted.has(k)) { e.dropped = true; net.delete(k); e.ac.abort(); } }
   async function spellFix(w) {                                         // best correctly-spelled word close to w
     const cands = [];
     for (const u of [`https://api.datamuse.com/sug?max=6&s=${encodeURIComponent(w)}`, `https://api.datamuse.com/words?max=6&sp=${encodeURIComponent(w[0] + '*')}&sl=${encodeURIComponent(w)}`]) {
@@ -2201,7 +2207,7 @@
     return rest.join(' › ') || (u >= 0 ? 'Home folder' : p.slice(0, 3));
   }
   const fmtSize = n => !n ? '' : n < 1024 ? `${n} bytes` : n < 1048576 ? `${(n / 1024).toFixed(n < 10240 ? 1 : 0)} KB` : n < 1073741824 ? `${(n / 1048576).toFixed(1)} MB` : `${(n / 1073741824).toFixed(2)} GB`;
-  const helperJ = (path, o) => getJ(`${evBase}/${path}?${q2s(o)}`);
+  const helperJ = (path, o) => getJ(`${evBase}/${path}?${q2s(o)}`, lookNow ? (lookNow.ac = new AbortController()).signal : undefined);
   const thumbUrl = (p, s, icon) => `${evBase}/thumb?${q2s({ p, s, i: icon ? 1 : 0 })}`;
   function copyText(t) { try { navigator.clipboard?.writeText(t).catch(() => {}); } catch (_) {} call('clip', { text: t }); }
 
@@ -2531,7 +2537,7 @@
     curRaw = rawQ.trim().replace(/\s+/g, ' ');
     const q = fixKeyword(rawQ.trim().toLowerCase().replace(/\s+/g, ' '));
     resView = []; hero = null;
-    if (!q) return [];
+    if (!q) { wanted.clear(); dropLooks(); return []; }
     wanted.clear();
     let out = [];
     const add = (f, grp) => { try { const r = f(); if (r && r.length) out.push(...r.map(a => normalize(a, grp))); } catch (err) { console.warn('search', err); } };
@@ -2550,6 +2556,7 @@
     else add(() => q === 'recent' ? recent(q) : files(q, filt, ext));        // docs / folders / photos / music / videos / files
     if ((filt === 'all' || filt === 'web') && q.length > 1 && !out.some(a => a.kind === 'ans' && a.run && /^Search /.test(a.t)))   // always: search the web for it
       out.push(normalize({ ...webItem(`Search Google for “${rawQ.trim()}”`, rawQ.trim(), 0, 'Opens in your browser'), id: 'web:google' }));   // one steady row: it updates in place as you type
+    dropLooks();
     const seen = new Set(); out = out.filter(a => !seen.has(a.id) && seen.add(a.id));
     out.sort((a, b) => b.pr - a.pr);
     const lead = out.find(a => !a.cls || a.pr >= 2.5);                 // a loading row leads only if it's a strong one (weather, wiki ...)

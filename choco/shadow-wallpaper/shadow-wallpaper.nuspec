@@ -18,7 +18,9 @@
     <summary>A live wallpaper for Windows with a liquid-glass clock, a Mac-style Launchpad and live lyrics.</summary>
     <description>Shadow is a live wallpaper for Windows 10/11: monochrome stripes that move with your mouse and bounce to your music, a liquid-glass clock, a Mac-style Launchpad with a smart search bar, and Apple Music-style live lyrics and music videos for YouTube Music, Spotify and YouTube.
 
-It runs on Lively Wallpaper, which the installer sets up for you if it's missing (with the .NET and Visual C++ runtimes Lively needs). Apple's SF Pro font is downloaded from Apple onto your PC after install. Shadow keeps itself up to date.</description>
+It runs on Lively Wallpaper, which the installer sets up for you if it's missing (with the .NET and Visual C++ runtimes Lively needs). Apple's SF Pro font is downloaded from Apple onto your PC after install. Shadow keeps itself up to date.
+
+**Antivirus note:** some antivirus scanners flag the installer. It isn't code-signed, and it downloads and installs Lively Wallpaper and its runtimes while it runs. Shadow also starts a background PowerShell helper at sign-in, which handles the Windows key for Launchpad and downloads updates from this project's GitHub releases. These are things scanners commonly treat as suspicious. The full source code is public at https://github.com/jeetkapiljain5-max/shadow-wallpaper.</description>
     <releaseNotes>https://github.com/jeetkapiljain5-max/shadow-wallpaper/releases</releaseNotes>
   </metadata>
   <files>

@@ -43,7 +43,7 @@
   html.overlay #lp{background:none}                                /* over your apps: nothing outside the frosted panel - no tint, no vignette (it showed as a dark box) */
   html.overlay #lp::after{display:none}
   html.overlay #lpIn{scale:.82}                                     /* over your apps: a smaller Launchpad, sitting a little lower */
-  html.overlay #lpSB{margin-top:9vh;background:rgba(255,255,255,.13);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}   /* over your apps: see-through, like it looks while the genie pours in */
+  html.overlay #lpSB{margin-top:9vh}
   html.overlay .lpi > span{display:none}                            /* over your apps: icons only */
   html.overlay .lpi{align-self:center}                              /* ...so the highlight hugs the icon (no room for a name that isn't there) */
   html.overlay #lp.q .lpi.sel,html.overlay #lpTrack .lpi.sel,#lp.big #lpTrack .lpi.sel{z-index:3}
@@ -94,12 +94,11 @@
   #lp.open #lpIn{transform:none}
   #lp.closing #lpIn{transform:scale(1.1);transition:transform .26s cubic-bezier(.4,0,.8,.6)}
 
-  /* liquid-glass search capsule (macOS): icon + "Search" centred as one group; when you type the group glides left */
-  #lpSB{position:relative;margin-top:7vh;width:40vh;height:5.4vh;flex:none;border-radius:99px;transition:width .42s ${EASE}}
+  /* search capsule (macOS): icon + "Search" centred as one group; when you type the group glides left */
+  #lpSB{position:relative;margin-top:7vh;width:40vh;height:5.4vh;flex:none;border-radius:99px;transition:width .42s ${EASE};background:rgba(255,255,255,.13);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}   /* see-through, the same on the wallpaper and over your apps */
   #lp.q #lpSB,#lp.wide #lpSB{width:min(92vw,126vh)}                 /* searching: the bar spans the app grid's width */
   .lgCanvas{position:absolute;pointer-events:none;z-index:-1}
   .lgHost{isolation:isolate}
-  #lpSB.nogl{background:linear-gradient(180deg,rgba(255,255,255,.18),rgba(255,255,255,.08));box-shadow:inset 0 .07vh 0 rgba(255,255,255,.5),inset 0 0 0 .07vh rgba(255,255,255,.18),0 .6vh 2vh rgba(0,0,0,.2)}
   #lpPh{position:absolute;z-index:2;top:0;bottom:0;left:50%;display:flex;align-items:center;gap:.75vh;transform:translateX(-50%);pointer-events:none;
       transition:left .42s ${EASE},transform .42s ${EASE}}
   #lp.q #lpPh,#lp.typing #lpPh{left:2vh;transform:none}
@@ -111,7 +110,6 @@
   #lpSearch{position:relative;z-index:3;display:block;width:100%;height:100%;box-sizing:border-box;padding:0 2.6vh 0 5.1vh;border:0;outline:none;background:transparent;border-radius:inherit;
       font:500 2.2vh/1 "Shadow SF","SF Pro Text",system-ui,sans-serif;letter-spacing:-.012em;color:#fff;caret-color:transparent;text-align:left;text-shadow:0 .08vh .35vh rgba(0,0,0,.55),0 0 .12vh rgba(0,0,0,.35)}
   #lpSearch::selection{background:transparent}
-  #lpPh,#lpSearch,#lpCaret,#lpSelHi{translate:var(--ext,0px) 0}
   #lpSB.clipL #lpSearch{-webkit-mask-image:linear-gradient(to right,transparent 4.6vh,#000 6.6vh);mask-image:linear-gradient(to right,transparent 4.6vh,#000 6.6vh)}
   #lpMeas{position:absolute;visibility:hidden;white-space:pre;font:500 2.2vh/1 "Shadow SF","SF Pro Text",system-ui,sans-serif;letter-spacing:-.012em;pointer-events:none}
   #lpCaret{position:absolute;z-index:4;left:0;top:50%;width:.22vh;min-width:2px;height:2.6vh;margin-top:-1.3vh;border-radius:2px;background:#fff;
@@ -438,7 +436,7 @@
   const $ = id => document.getElementById(id);
   const lp = $('lp'), bg = $('lpBg'), bgx = bg.getContext('2d'), search = $('lpSearch'), track = $('lpTrack'), dots = $('lpDots'), empty = $('lpEmpty'), ansEl = $('lpAns');
   { const wb = document.getElementById('lpWinZone'); if (wb) lp.appendChild(wb); }   // the Windows button lives in Launchpad's bottom corner
-  const sb = $('lpSB'); let glass = null, gAns = null, gMenu = null, gDone = null, gSize = null, gRestore = null, gDlg = null; const glasses = [];
+  const sb = $('lpSB'); let gAns = null, gMenu = null, gDone = null, gSize = null, gRestore = null, gDlg = null; const glasses = [];
   ansEl.innerHTML = '<div id="lpAnsRows" role="listbox" aria-label="Search results"></div>'; const ansRows = $('lpAnsRows');   // searching: results on the left, the selected one large on the right   // searching: Launchpad becomes the results (ShadowUI)
   const filtEl = document.createElement('div'); filtEl.id = 'lpFilt'; ansEl.before(filtEl);
   const capEl = document.createElement('div'); capEl.id = 'lpCap'; capEl.setAttribute('aria-live', 'polite'); ansEl.after(capEl);           // searching: what's selected, and what you can do with it
@@ -447,16 +445,15 @@
     sc.onload = () => {
       const vh = v => innerHeight * v / 100;
       const mk = (el, o) => { let g = null; try { g = window.ShadowGlass(el, bg, o); } catch (_) {} if (g) { el.classList.add('lgHost'); glasses.push(g); } else el.classList.add('nogl'); return g; };
-      glass = window.OVERLAY ? null : mk(sb, { radius: 'pill', tint: .14, shadow: .07, stretch: true, stretchContent: true, pad: 64, glare: 3.8, glareRange: 12.5, disp: 9, rim: .15, rimWidth: 30, rimAmt: .3, glow: 0 });   // brighter, thick soft rim, faint inner glow, little rainbow   // brighter bar, thin bright glare, softer colour fringe
       gAns = mk(ansEl, { radius: () => vh(2.6), tint: .1, frost: 0, shadow: .12, pad: 30, disp: 18, rim: .5 });
       gMenu = mk($('lpMenu'), { radius: () => vh(2.4), tint: .05, frost: 1, shadow: .3, pad: 44, glare: 1.2, glareRange: 14, disp: 10, rim: .25, rimWidth: 22, rimAmt: .22 });
       gDone = mk($('lpDone'), { radius: 'pill', tint: .09, shadow: .1, stretch: true });
       gSize = mk($('lpSize'), { radius: 'pill', tint: .09, shadow: .1, stretch: true });
       gRestore = mk($('lpRestore'), { radius: 'pill', tint: .07, shadow: .1, stretch: true });
       gDlg = mk($('lpDlgBox'), { radius: () => vh(2.6), tint: .05, frost: 1, shadow: .38, pad: 50 });
-      window.__lpGlass = glass; window.__lpGlasses = glasses; if (open) glasses.forEach(g => g.animate(400));
+      window.__lpGlasses = glasses; if (open) glasses.forEach(g => g.animate(400));
     };
-    sc.onerror = () => sb.classList.add('nogl'); document.head.appendChild(sc); })();
+    document.head.appendChild(sc); })();
 
   // our own caret and selection (the field rarely has real keyboard focus inside the wallpaper, so the browser's caret never shows)
   const caretEl = $('lpCaret'), selHi = $('lpSelHi'), meas = $('lpMeas'); let solidT = 0;
@@ -1001,7 +998,7 @@
     if (dlg) closeDlg(false); closeMenu(); closeFolder(); exitWiggle();
     $('lpPwrZone').classList.remove('menu'); setTimeout(() => { if (!open) frost?.reset(); }, 600);   // next time: a fresh picture of what's behind
     open = window.lpOpen = false; window.lpCovering = false; wanted.clear(); dropLooks(); fastState(0); clearTimeout(liveBgT); window.__snapCb = null;
-    lp.classList.add('closing'); lp.classList.remove('open', 'typing', 'wide'); lp.setAttribute('aria-hidden', 'true'); search.blur(); glass?.animate(320);
+    lp.classList.add('closing'); lp.classList.remove('open', 'typing', 'wide'); lp.setAttribute('aria-hidden', 'true'); search.blur();
     setTimeout(() => { if (!open) lp.classList.remove('closing'); }, 300);
     if (window.OVERLAY && !poured) { window.chrome?.webview?.postMessage('closing'); setTimeout(() => { if (!open) window.chrome?.webview?.postMessage('hide'); }, 280); }   // blur off now, window away once the zoom-out ends
     clearInterval(liveT); liveT = 0;
@@ -2751,9 +2748,7 @@
   filtEl.addEventListener('click', e => { const c = e.target.closest('.fc'); if (c) applyFilter(c.dataset.f); });
   function onQuery() {
     const rawQ = search.value, sf = splitFilter(rawQ), q = sf.q.trim().toLowerCase(); filt = sf.f;
-    const was = lp.classList.contains('q') || lp.classList.contains('typing');
     lp.classList.toggle('q', !!rawQ.trim()); if (rawQ) lp.classList.add('typing'); lp.classList.toggle('wide', !!rawQ); if (rawQ.trim()) { exitWiggle(); if (folderOpenId) { folderOpenId = null; lp.classList.remove('fopen'); } }
-    if (was !== (lp.classList.contains('q') || lp.classList.contains('typing'))) glass?.animate(650);   // capsule is changing width
     placeCaret();
     appHit = !!q && matchApps(q).some(a => a.r <= 1.2 || (a.r <= 3.6 && a.u < 14));     // a clear app match: name starts with it, or a favourite app
     if (rawQ !== lastQ) userMoved = false;
@@ -2874,10 +2869,10 @@
       markCap();
     }
     else if (search.value && !k.shiftKey && !k.ctrlKey && (key === 'ArrowLeft' || key === 'ArrowRight') && ansList.length) moveSelH(key === 'ArrowRight' ? 1 : -1);   // results: left / right between them
-    else if (key === 'Backspace' && search.selectionStart === 0 && search.selectionEnd === 0) glass?.pull(-1);     // nothing left to delete: the bar stretches left, like iOS
-    else if (key === 'Delete' && search.selectionStart === search.value.length && search.selectionEnd === search.value.length) glass?.pull(1);
-    else if (key === 'ArrowLeft' && search.value && search.selectionStart === 0 && search.selectionEnd === 0 && !k.shiftKey) glass?.pull(-1);
-    else if (key === 'ArrowRight' && search.value && search.selectionStart === search.value.length && search.selectionEnd === search.value.length && !k.shiftKey) glass?.pull(1);
+    else if (key === 'Backspace' && search.selectionStart === 0 && search.selectionEnd === 0) {}
+    else if (key === 'Delete' && search.selectionStart === search.value.length && search.selectionEnd === search.value.length) {}
+    else if (key === 'ArrowLeft' && search.value && search.selectionStart === 0 && search.selectionEnd === 0 && !k.shiftKey) {}
+    else if (key === 'ArrowRight' && search.value && search.selectionStart === search.value.length && search.selectionEnd === search.value.length && !k.shiftKey) {}
     else if (!search.value && /^Arrow(Left|Right|Up|Down)$/.test(key) && homeKey(key)) {}     // the home grid: move the highlight
     else if ((key === 'ArrowRight' || key === 'ArrowLeft') && !search.value) goPage(page + (key === 'ArrowRight' ? 1 : -1));
     else if (key === 'ArrowLeft' || key === 'ArrowRight') edit((v, a, b) => [v, a === b ? Math.max(0, Math.min(v.length, a + (key === 'ArrowRight' ? 1 : -1))) : key === 'ArrowRight' ? b : a]);

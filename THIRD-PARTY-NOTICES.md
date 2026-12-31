@@ -5,7 +5,7 @@ Shadow Wallpaper is MIT-licensed (see [LICENSE](LICENSE)). It includes code adap
 | What | From | Licence |
 |---|---|---|
 | The liquid-glass optics of the search bar and glass surfaces (`wallpaper/glassbar.js`, parts of `wallpaper/index.html`) | [Liquid Glass Studio](https://github.com/iyinchao/liquid-glass-studio) by Charles Yin | MIT, [wallpaper/vendor/liquid-glass-studio-LICENSE.txt](wallpaper/vendor/liquid-glass-studio-LICENSE.txt) |
-| The clock's glass lens (`wetGlass()` with `uKy` in `wallpaper/index.html`), ported from Kotlin/AGSL to WebGL GLSL and changed | [AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass) by Kyant | Apache-2.0, [wallpaper/vendor/android-liquid-glass-LICENSE.txt](wallpaper/vendor/android-liquid-glass-LICENSE.txt) |
+| The circle-shaped edge bend of the clock's glass (in `clockGlass()` in `wallpaper/index.html`), ported from Kotlin/AGSL to WebGL GLSL and changed | [AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass) by Kyant | Apache-2.0, [wallpaper/vendor/android-liquid-glass-LICENSE.txt](wallpaper/vendor/android-liquid-glass-LICENSE.txt) |
 
 Not included, downloaded on the user's own PC at install time, under their own terms:
 

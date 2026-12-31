@@ -148,6 +148,7 @@ const gl = cv.getContext('webgl2', { antialias: false, premultipliedAlpha: false
 
 const VS = `#version 300 es
 in vec2 a; void main(){ gl_Position = vec4(a,0.,1.); }`;
+const BAND = .03;   // how far inside a digit the distance to its edge is kept, as a part of the screen height
 const FS = `#version 300 es
 precision highp float;
 out vec4 o;
@@ -159,7 +160,7 @@ uniform float uOff[12];
 uniform float uAmp[12];      // per-stripe music level 0..1
 uniform vec4 uBox;         // clock mask rect in px (x, y-from-top, w, h)
 uniform vec2 uLight;       // light position, 0..1 screen space
-uniform float uTime, uGrain, uJit, uSep, uLift, uLiquid, uKy;
+uniform float uTime, uGrain, uJit, uSep, uLift, uLiquid;
 uniform vec4 uCard; uniform float uCardAmt;   // a video's card (0..1 of the screen) and how much the stripes around it are evened out
 uniform vec3 uTintA, uTintB; uniform float uTintAmt, uLevel;
 uniform vec3 uAmb[12];     // music mode, TV-backlight style: each stripe's own colour, from its slice of the picture (left to right)   // music mode: the cover's colours (light parts take A, dark parts B)
@@ -228,17 +229,6 @@ vec3 wetGlass(sampler2D M, vec2 mp, vec2 bsz, vec2 p, vec3 col, float lensPx, fl
   float gl = min(length(g), 1.);
   vec2 n = gl > 0. ? g / max(length(g), 1e-4) : vec2(0.);             // points into the stroke
   float e = clamp((h - .5) / .42, 0., 1.);                             // 0 at the edge, 1 deep inside
-  if (uKy > .5) {                                                       // the clock: Kyant's lens (AndroidLiquidGlass, Apache-2.0)
-    float xk = 1. - clamp(e / .55, 0., 1.);                             // the bending band: the outer part of the stroke
-    vec2 offk = n * (1. - sqrt(max(1. - xk * xk, 0.))) * lensPx * 2.2;  // circle profile, pulling the stripes in from inside
-    vec3 gk = vec3(fieldSoft(p + offk * 1.03, .14), fieldSoft(p + offk, .14), fieldSoft(p + offk * .97, .14));   // lightly blurred
-    gk = mix(gk, vec3(1.), white * .45 + .04 * lift);                   // a much lighter surface than before
-    vec2 Lk = normalize(uLight - p / uRes + vec2(0., -.0001));
-    float fk = abs(dot(-n, Lk)), rimk = pow(1. - e, 14.);
-    gk += .5 * fk * rimk + .06 * fk * pow(1. - e, 4.);                  // hairline highlight on both lit and opposite edges
-    cover = sharp * .85;
-    return mix(col, clamp(gk, 0., 1.), sharp);
-  }
   float xr = 1. - e, ti = asin(clamp(xr * xr, 0., 1.)), tt = asin(clamp(sin(ti) / 1.4, -1., 1.));
   vec2 off = n * -tan(tt - ti) * lensPx;
   float k = .1;
@@ -256,6 +246,36 @@ vec3 wetGlass(sampler2D M, vec2 mp, vec2 bsz, vec2 p, vec3 col, float lensPx, fl
   glass += (prism - .5) * pow(1. - e, 8.) * .04;
   cover = sharp * .85;
   return mix(col, clamp(glass, 0., 1.), sharp);
+}
+
+// The clock's glass, after Apple's Liquid Glass: a clear, flat face; the rim bends the stripes like the round edge of a thick pane;
+// light gathers inside the rim and one thin outline wraps the digit. All of it follows the true distance to the edge (see edgeDist).
+float rimT(vec2 q){ vec4 m = texture(uMask, q); return m.g / max(m.r, .02); }   // 0 at the edge .. 1 one BAND inside, as a square root
+vec3 clockGlass(vec2 mp, vec2 p, vec3 col, float lift, out float cover){
+  cover = 0.;
+  vec4 m = texture(uMask, mp);
+  float a = m.r;
+  col *= 1. - (.17 + .14 * lift) * m.b * (1. - a);
+  if (a <= .004) return col;
+  float px = max(uRes.y / 1440., .75);                                    // line widths grow with the screen, but never get too thin to draw smoothly
+  float r = clamp(m.g / max(a, .02), 0., 1.), d = r * r * uRes.y * ${BAND};
+  vec2 tx = (2. * px + d * .3) / uBox.zw;                                 // wider the deeper in: the rim turns corners smoothly
+  float d1 = rimT(mp + tx) - rimT(mp - tx), d2 = rimT(mp + vec2(tx.x, -tx.y)) - rimT(mp + vec2(-tx.x, tx.y));
+  vec2 g = vec2(rimT(mp + vec2(tx.x, 0.)) - rimT(mp - vec2(tx.x, 0.)), rimT(mp + vec2(0., tx.y)) - rimT(mp - vec2(0., tx.y))) + vec2(d1 + d2, d1 - d2) * .5;
+  vec2 n = g / max(length(g), 1e-4);                                      // points into the digit
+  float x = clamp(1. - d / (uRes.y * .021), 0., 1.);                      // 1 at the edge, 0 where the flat face begins
+  vec2 off = n * (1. - sqrt(max(1. - x * x, 0.))) * uRes.y * .085;
+  float soft = mix(.09, .05, x);
+  vec3 c = vec3(fieldSoft(p + off * 1.035, soft), fieldSoft(p + off, soft), fieldSoft(p + off * .965, soft));   // barely any colour split
+  c = clamp((c - .5) * 1.03 + .515, 0., 1.);
+  c = mix(c, vec3(1.), .07 + .05 * lift);
+  c *= 1. - .045 * smoothstep(.75, 1., c.g);                              // on white the glass goes a shade darker, so it never disappears
+  float f = dot(-n, normalize(vec2(-.55, -.84))), lit = pow(max(f, 0.), 1.6), back = pow(max(-f, 0.), 1.6);
+  c = mix(c, vec3(1.), .3 * x * x * (.2 + .8 * max(lit, .7 * back)));     // light gathering inside the rim
+  c *= 1. - .1 * exp(-pow((d - 4.4 * px) / (2.2 * px), 2.));              // a thin shade that separates the outline on white
+  c = mix(c, vec3(1.), exp(-pow((d - 1.3 * px) / (1.05 * px), 2.)) * min(1., .42 + .58 * lit + .46 * back));   // the outline, brightest toward and away from the light
+  cover = a * .85;
+  return mix(col, clamp(c, 0., 1.), a);
 }
 
 void main(){
@@ -280,7 +300,7 @@ void main(){
   vec2 mp = (p - uBox.xy) / uBox.zw;
   float inGlass = 0.;
   if (all(greaterThan(mp, vec2(0.))) && all(lessThan(mp, vec2(1.)))) {
-    if (uLiquid > .5) { float cv; col = wetGlass(uMask, mp, uBox.zw, p, col, uRes.y * .022, uLift, .2, .13, cv); inGlass = cv; }
+    if (uLiquid > .5) { float cv; col = clockGlass(mp, p, col, uLift, cv); inGlass = cv; }
     else {
     vec4 m = texture(uMask, mp);
     float sharp = m.r, h = m.g, dots = 0., sh = m.b;   // R glass, G soft height, B drop shadow
@@ -350,7 +370,7 @@ gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 3,-1, -1,3]), gl.STATIC_
 const aLoc = gl.getAttribLocation(prog, 'a'); gl.enableVertexAttribArray(aLoc); gl.vertexAttribPointer(aLoc, 2, gl.FLOAT, false, 0, 0);
 const U = n => gl.getUniformLocation(prog, n);
 const u = { prof: U('uProf'), mask: U('uMask'), res: U('uRes'), off: U('uOff'), box: U('uBox'), light: U('uLight'),
-            time: U('uTime'), grain: U('uGrain'), rip: U('uRip'), jit: U('uJit'), sep: U('uSep'), shadow: U('uShadow'), lift: U('uLift'), amp: U('uAmp'), tintA: U('uTintA'), amb: U('uAmb'), card: U('uCard'), cardAmt: U('uCardAmt'), tintB: U('uTintB'), tintAmt: U('uTintAmt'), level: U('uLevel'), liquid: U('uLiquid'), ky: U('uKy'),mask2: U('uMask2'), box2: U('uBox2'), dock: U('uDock') };
+            time: U('uTime'), grain: U('uGrain'), rip: U('uRip'), jit: U('uJit'), sep: U('uSep'), shadow: U('uShadow'), lift: U('uLift'), amp: U('uAmp'), tintA: U('uTintA'), amb: U('uAmb'), card: U('uCard'), cardAmt: U('uCardAmt'), tintB: U('uTintB'), tintAmt: U('uTintAmt'), level: U('uLevel'), liquid: U('uLiquid'),mask2: U('uMask2'), box2: U('uBox2'), dock: U('uDock') };
 
 /* profile texture: R = sharp gradient, G = softened (for the frosted glass) */
 function cr(p, t) {
@@ -454,6 +474,8 @@ function geom() {
   mc.width = bw; mc.height = bh; box = [bx, by, bw, bh];
   resetSprites();
   Gm = { fs, digitH, gap, colonW, adv, top, travel, bw, bh, rr, wide, base: top + digitH - by, r: .0305 * H, blurMax: .0045 * H };
+  const warm = n => { if (n > 9) return; sprite(String(n), Gm.adv(String(n)).w, 0); setTimeout(warm, 150, n + 1); };   // every digit ready before it's needed: no hitch when the minute changes
+  if (!LOCK) setTimeout(warm, 1500, 0);
 }
 function layout(parts) {
   const { adv, gap, colonW, bw, wide } = Gm, items = []; let x = 0;
@@ -480,7 +502,7 @@ function setText(parts, dir, now, instant, swap) {
     return;
   }
   colon.from = colon.t0 < 0 ? colon.x : colon.from + (colon.x - colon.from) * E((now - colon.t0) / DUR);
-  colon.t0 = instant ? -1 : now; colon.x = L.colonX; if (instant) colon.from = colon.x;
+  colon.t0 = instant ? -1 : now; colon.x = L.colonX; if (instant) { colon.from = colon.x; colon.swap = null; }
   let k = 0;
   for (const g of L.items) {
     seen.add(g.key);
@@ -497,10 +519,56 @@ function setText(parts, dir, now, instant, swap) {
   for (const [key, s] of slots) if (!seen.has(key)) { slots.delete(key); if (!instant) leaving.push({ ch: s.ch, w: s.w, x: lerpX(s, now), t0: now, dir }); }
 }
 // Each digit is rendered ONCE (per screen size) into a sprite with all three channels baked in:
-// R = glass shape (softened corners), G = blurred height for the bevel, B = drop shadow.
+// R = glass shape (softened corners), G = distance to the edge (Frosted: a blurred height), B = drop shadow.
 // A second, motion-blurred copy is used while a digit moves. Animating is then just drawImage + alpha.
+// The exact shape and the distance to its edge, from a softly blurred copy: near the edge the blur's slope gives the distance to a
+// fraction of a pixel; further in, a two-pass distance transform (Felzenszwalb & Huttenlocher) finds the nearest outside pixel.
+// Runs once per digit and screen size. Out: R = smooth-edged shape, G = sqrt(distance / band).
+function edgeDist(c, band) {
+  const w = c.width, h = c.height, x = c.getContext('2d', { willReadFrequently: true }), im = x.getImageData(0, 0, w, h), px = im.data;
+  const n = Math.max(w, h), N2 = w * h, g = new Float32Array(N2), e = new Float32Array(N2).fill(-9), at0 = new Int32Array(N2);
+  const f = new Float32Array(n), v = new Uint16Array(n), z = new Float32Array(n + 1), was = new Int32Array(n);
+  const A = i => px[i * 4 + 3];
+  for (let j = 1; j < h - 1; j++) for (let k = 1; k < w - 1; k++) {
+    const i = j * w + k, a = A(i); if (a === 0) continue;
+    if (a === 255) { e[i] = 255; g[i] = 1e9; continue; }
+    const gx = A(i + 1) - A(i - 1), gy = A(i + w) - A(i - w);
+    e[i] = (a - 127.5) / Math.max(1, Math.sqrt(gx * gx + gy * gy) / 2);          // signed distance to the edge (px), good within a few px of it
+    if (a > 127) g[i] = 1e9;
+  }
+  for (let i = 0; i < N2; i++) at0[i] = i;
+  const pass = (at, step, len) => {
+    for (let i = 0; i < len; i++) { f[i] = g[at + i * step]; was[i] = at0[at + i * step]; }
+    v[0] = 0; z[0] = -1e12; z[1] = 1e12;
+    for (let q = 1, k = 0; q < len; q++) {
+      let s; do { const r = v[k]; s = (f[q] - f[r] + q * q - r * r) / (2 * (q - r)); } while (s <= z[k] && --k > -1);
+      k++; v[k] = q; z[k] = s; z[k + 1] = 1e12;
+    }
+    for (let q = 0, k = 0; q < len; q++) { while (z[k + 1] < q) k++; const r = v[k]; g[at + q * step] = f[r] + (q - r) * (q - r); at0[at + q * step] = was[r]; }
+  };
+  for (let i = 0; i < w; i++) pass(i, w, h);
+  for (let j = 0; j < h; j++) pass(j * w, 1, w);
+  for (let i = 0; i < N2; i++) {
+    let d = e[i]; if (d < -1) { px[i * 4] = 0; px[i * 4 + 3] = 255; continue; }
+    if (g[i] > 0) { const far = Math.sqrt(g[i]) + Math.max(-1, e[at0[i]]), t = Math.min(1, Math.max(0, far - 1)); d = Math.max(0, d * (1 - t) + far * t); }
+    px[i * 4] = Math.round(Math.min(1, Math.max(0, d + .5)) * 255);
+    px[i * 4 + 1] = Math.round(Math.sqrt(Math.min(1, Math.max(0, d) / band)) * 255); px[i * 4 + 2] = 0; px[i * 4 + 3] = 255;
+  }
+  x.putImageData(im, 0, 0);
+  return c;
+}
 let sprites = new Map(), spritePad = 0;
 function resetSprites() { sprites = new Map(); spritePad = Math.ceil(.09 * H); }
+// the glass shape and its edge distance (kept per digit: the motion-blurred copy reuses it), drawn into a sprite at (pad, pad)
+function distLayer(x, key, pad, w, h, blur, paint) {
+  const m = Math.ceil(.035 * H); let c = sprites.get('dist' + key);
+  if (!c) {
+    c = document.createElement('canvas'); c.width = Math.ceil(w) + 2 * m; c.height = Math.ceil(h) + 2 * m;
+    const y = c.getContext('2d', { willReadFrequently: true }); y.translate(m, m); y.fillStyle = '#f00'; paint(y);
+    edgeDist(c, BAND * H); sprites.set('dist' + key, c);
+  }
+  x.filter = blur ? `blur(${blur}px)` : 'none'; x.drawImage(c, pad - m, pad - m);
+}
 function sprite(ch, w, extra) {
   const k = ch + '|' + extra; let sp = sprites.get(k); if (sp) return sp;
   const { digitH, fs } = Gm, pad = spritePad;
@@ -508,8 +576,8 @@ function sprite(ch, w, extra) {
   const c = document.createElement('canvas'); c.width = Math.ceil(w + 2 * pad); c.height = Math.ceil(digitH + 2 * pad);
   const x = c.getContext('2d'); x.globalCompositeOperation = 'lighter'; x.font = `${FW} ${fs}px ${FONT}`;
   const layer = (color, filter, dy) => { x.filter = filter; x.fillStyle = color; x.fillText(ch, pad, pad + digitH + dy); };
-  layer('#f00', 'url(#soft)' + (extra > .4 ? ` blur(${extra}px)` : ''), 0);
-  layer('#0f0', `blur(${.012 * H + extra}px)`, 0);
+  if (+S.clockGlass) { layer('#f00', 'url(#soft)' + (extra > .4 ? ` blur(${extra}px)` : ''), 0); layer('#0f0', `blur(${.012 * H + extra}px)`, 0); }   // Frosted: a soft height
+  else distLayer(x, ch, pad, w, digitH, extra, y => { y.filter = `blur(${.0078 * H}px)`; y.font = x.font; y.fillText(ch, 0, digitH); });
   layer('#00f', `blur(${.022 * H + extra}px)`, .012 * H);
   x.filter = 'none';
   sp = c; sprites.set(k, sp); return sp;
@@ -532,7 +600,9 @@ function dotSprite() {
   const c = document.createElement('canvas'); c.width = c.height = Math.ceil(2 * (r + pad));
   const x = c.getContext('2d'); x.globalCompositeOperation = 'lighter'; const o = r + pad;
   const disc = (color, filter, dy) => { x.filter = filter; x.fillStyle = color; x.beginPath(); x.arc(o, o + dy, r, 0, 7); x.fill(); };
-  disc('#f00', 'none', 0); disc('#0f0', `blur(${.012 * H}px)`, 0); disc('#00f', `blur(${.022 * H}px)`, .012 * H);
+  if (+S.clockGlass) { disc('#f00', 'none', 0); disc('#0f0', `blur(${.012 * H}px)`, 0); }
+  else distLayer(x, ':dot', pad, 2 * r, 2 * r, 0, y => { y.filter = `blur(${.002 * H}px)`; y.beginPath(); y.arc(r, r, r, 0, 7); y.fill(); });
+  disc('#00f', `blur(${.022 * H}px)`, .012 * H);
   sp = c; sprites.set(':dot', sp); return sp;
 }
 function renderMask(now) {
@@ -844,7 +914,8 @@ function frame(ms) {
   const A = STILL || LOCK ? 0 : .075 * S.motion / 100;
   const quiet = performance.now() - audLast > 400;
   for (let i = 0; i < N; i++) { const t = quiet ? 0 : Math.pow(audT[i], .8); audS[i] += (t - audS[i]) * follow(t > audS[i] ? 26 : 5.5); }   // quick rise, quick fall: a bounce
-  const MA = S.music ? S.musicAmount / 100 : 0, mid25 = 1 + .25 * card.amt, AMP_GAIN = [1, 1, 1, 1, 1, mid25, mid25, 1, 1, 1, 1, 1];   // a video showing: the two middle stripes react 25% more
+  const MA = S.music ? S.musicAmount / 100 * (1 - clockFade) : 0,   // the stripes follow the music in Now Playing only: still behind the clock
+    mid25 = 1 + .25 * card.amt, AMP_GAIN = [1, 1, 1, 1, 1, mid25, mid25, 1, 1, 1, 1, 1];   // a video showing: the two middle stripes react 25% more
   gl.uniform1fv(u.amp, Array.from(audS, (v, i) => v * MA * AMP_GAIN[i]));
   gl.uniform1fv(u.off, kY.map((k, i) => A * (dy * k + dx * kX[i]) + STAG[i] - audS[i] * MA * AMP_GAIN[i] * .1));
 
@@ -868,7 +939,7 @@ function frame(ms) {
   // finished: the glass clock gently breathes (lifts and settles) until it returns to the time
   const breathe = TM.done ? .5 - .5 * Math.cos((now - (TM.doneAt || now)) * 4.2) : 0;
   lift += ((hoverClock ? 1 : 0) + breathe * 1.6 - lift) * follow(4.5);
-  gl.uniform1f(u.lift, lift); gl.uniform1f(u.liquid, +S.clockGlass === 0 ? 1 : 0); gl.uniform1f(u.ky, TM.on ? 0 : 1);   // the clock in Kyant's glass; the timer keeps the original
+  gl.uniform1f(u.lift, lift); gl.uniform1f(u.liquid, +S.clockGlass === 0 ? 1 : 0);
   gl.uniform2f(u.res, W, H); gl.uniform4f(u.box, box[0], box[1] - lift * .014 * H, box[2], box[3]); gl.uniform2f(u.light, lightX, lightY);
   gl.uniform1f(u.time, now); gl.uniform1f(u.grain, S.grain / 100 * .02); gl.uniform1f(u.jit, S.grain / 100 * .03);
   gl.uniform1f(u.sep, S.separation / 100 * .09); gl.uniform4fv(u.rip, rip);
@@ -903,6 +974,7 @@ window.livelyPropertyListener = (name, val) => {
 
   window.lpProp?.(name, val);
   if (name === 'hour24') shown = '';
+  if (name === 'clockGlass' && Gm) { resetSprites(); maskBusy = true; }   // the two glasses use different edge data
   updateDate(); updatePill();
 };
 

@@ -12,9 +12,9 @@ using System.Reflection;
 [assembly: AssemblyDescription("Shadow Wallpaper")]
 [assembly: AssemblyCompany("jeetkapiljain5-max")]
 [assembly: AssemblyCopyright("MIT License")]
-[assembly: AssemblyVersion("1.0.8.0")]
-[assembly: AssemblyFileVersion("1.0.8.0")]
-[assembly: AssemblyInformationalVersion("1.0.8")]
+[assembly: AssemblyVersion("1.0.9.0")]
+[assembly: AssemblyFileVersion("1.0.9.0")]
+[assembly: AssemblyInformationalVersion("1.0.9")]
 
 static class ShadowLauncher {
   static int Main(string[] args) {
